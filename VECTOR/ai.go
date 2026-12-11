@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"net/http"
+	"net/url"
 	"os"
 )
 
@@ -32,13 +33,18 @@ type userRequestNewProgramm struct {
 	Time           string `json:"time"`
 }
 
+func vectorAIURL(path string) string {
+	baseURL := os.Getenv("VECTOR_AI_BASE_URL")
+	return baseURL + path + "?key=" + url.QueryEscape(os.Getenv("VECTOR_AI_API_KEY"))
+}
+
 func requesteverydaymsg(struc userRequestEverydaymsgstruct) (string, error) {
 	body, err := json.Marshal(struc)
 	if err != nil {
 		return "", err
 	}
 
-	req, err := http.NewRequest("GET", "http://95.140.153.180:60003/reqeverydaymsg?key=5ytrtlhkgerklgm43kelrTTTTTTGFdGEE7856785785HER", bytes.NewBuffer(body))
+	req, err := http.NewRequest("GET", vectorAIURL("/reqeverydaymsg"), bytes.NewBuffer(body))
 	if err != nil {
 		return "", err
 	}
@@ -66,7 +72,7 @@ func requesteverydaymsgchill(struc userRequestEverydaymsgstruct) (string, error)
 		return "", err
 	}
 
-	req, err := http.NewRequest("GET", "http://95.140.153.180:60003/reqeverydaymsgchill?key=5ytrtlhkgerklgm43kelrTTTTTTGFdGEE7856785785HER", bytes.NewBuffer(body))
+	req, err := http.NewRequest("GET", vectorAIURL("/reqeverydaymsgchill"), bytes.NewBuffer(body))
 	if err != nil {
 		return "", err
 	}
@@ -94,7 +100,7 @@ func requestnewprogramm(struc userRequestNewProgramm) (string, error) {
 		return "", err
 	}
 
-	req, err := http.NewRequest("GET", "http://95.140.153.180:60003/reqnewprogramm?key=5ytrtlhkgerklgm43kelrTTTTTTGFdGEE7856785785HER", bytes.NewBuffer(body))
+	req, err := http.NewRequest("GET", vectorAIURL("/reqnewprogramm"), bytes.NewBuffer(body))
 	if err != nil {
 		return "", err
 	}
