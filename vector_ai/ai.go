@@ -11,14 +11,86 @@ import (
 	"strings"
 )
 
-var systemPrompt string
+const (
+	apiURL = "https://api.openai.com/v1/chat/completions"
+	// Цена Gpt-4.1-mini (пример, $0.15 за 1M токенов вход, $0.60 за 1M токенов выход)
+	pricePer1KPromptUSD     = /* /0.25  / 1000 */ 1.75 / 1000
+	pricePer1KCompletionUSD = /* 2.00 / 1000 */ 14.0 / 1000
+	model                   = /*"gpt-5-mini"*/ "gpt-5.2"
+)
 
-func GenerateTextChatgpt(msg string) (string, error) {
+var OpenAIapiKey = os.Getenv("OPENAI_API_KEY")
+
+// Message представляет одно сообщение в чат-запросе
+type Message struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+// ChatRequest — тело запроса к OpenAI Chat API
+type ChatRequest struct {
+	Model    string    `json:"model"`
+	Messages []Message `json:"messages"`
+}
+
+// Choice — одно из возможных ответов в ответе API
+type Choice struct {
+	Message Message `json:"message"`
+}
+
+// Usage — токены из ответа API
+type Usage struct {
+	PromptTokens     int `json:"prompt_tokens"`
+	CompletionTokens int `json:"completion_tokens"`
+	TotalTokens      int `json:"total_tokens"`
+}
+
+// ChatResponse — структура для разбора ответа OpenAI
+type ChatResponse struct {
+	Choices []Choice `json:"choices"`
+	Usage   Usage    `json:"usage"`
+}
+
+func GenerateTable(req string) (string, error) {
+	return OpenAIGenerate(req, system_prompt_1)
+}
+
+func GenerateEverydayMsg(req string) (string, error) {
+	return OpenAIGenerate(req, system_prompt_2)
+}
+
+func GenerateEverydayMsgChill(req string) (string, error) {
+	return OpenAIGenerate(req, system_prompt_3)
+}
+
+var system_prompt_1, system_prompt_2, system_prompt_3 string
+
+func initSystemPrompts() {
+	systemPromptB1, err := ioutil.ReadFile("system_prompt_1")
+	if err != nil {
+		panic(err.Error())
+	}
+	system_prompt_1 = string(systemPromptB1)
+
+	systemPromptB2, err := ioutil.ReadFile("system_prompt_2")
+	if err != nil {
+		panic(err.Error())
+	}
+	system_prompt_2 = string(systemPromptB2)
+
+	systemPromptB3, err := ioutil.ReadFile("system_prompt_3")
+	if err != nil {
+		panic(err.Error())
+	}
+	system_prompt_3 = string(systemPromptB3)
+}
+
+func OpenAIGenerate(msg, sysprompt string) (string, error) {
 	// Твой системный промпт
 
 	// Собираем сообщения: сначала системный, потом пользовательский
 	messages := []Message{
-		{Role: "system", Content: systemPrompt},
+		{Role: "system", Content: sysprompt},
 		{Role: "user", Content: msg},
 	}
 

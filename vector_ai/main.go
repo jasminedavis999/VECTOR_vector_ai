@@ -10,46 +10,6 @@ import (
 	"strings"
 )
 
-const (
-	apiURL = "https://api.openai.com/v1/chat/completions"
-	// Цена Gpt-4.1-mini (пример, $0.15 за 1M токенов вход, $0.60 за 1M токенов выход)
-	pricePer1KPromptUSD     = /* /0.25  / 1000 */ 1.75 / 1000
-	pricePer1KCompletionUSD = /* 2.00 / 1000 */ 14.0 / 1000
-	model                   = /*"gpt-5-mini"*/ "gpt-5.2"
-)
-
-var OpenAIapiKey = os.Getenv("OPENAI_API_KEY")
-
-// Message представляет одно сообщение в чат-запросе
-type Message struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-}
-
-// ChatRequest — тело запроса к OpenAI Chat API
-type ChatRequest struct {
-	Model    string    `json:"model"`
-	Messages []Message `json:"messages"`
-}
-
-// Choice — одно из возможных ответов в ответе API
-type Choice struct {
-	Message Message `json:"message"`
-}
-
-// Usage — токены из ответа API
-type Usage struct {
-	PromptTokens     int `json:"prompt_tokens"`
-	CompletionTokens int `json:"completion_tokens"`
-	TotalTokens      int `json:"total_tokens"`
-}
-
-// ChatResponse — структура для разбора ответа OpenAI
-type ChatResponse struct {
-	Choices []Choice `json:"choices"`
-	Usage   Usage    `json:"usage"`
-}
-
 // "Рост: 178,  Вес: 60, Пол: Мужской, Возраст: 20, 100м: 15.5 сек, 1000м: 4 мин 20 сек, СКУ: 15 раз, направление: сила, срок: 6 недель"
 
 type userRequestNewProgramm struct {
@@ -64,20 +24,149 @@ type userRequestNewProgramm struct {
 	Time           string `json:"time"`
 }
 
+type userRequestEverydaymsgstruct struct {
+	Height      string `json:"height"`
+	Weight      string `json:"weight"`
+	Sex         string `json:"sex"`
+	Age         string `json:"age"`
+	Result100m  string `json:"result100m"`
+	Result1000m string `json:"result1000m"`
+	Exercise    string `json:"exercise"`
+	Programm    string `json:"programm"`
+}
+
+var masterapikey = os.Getenv("VECTOR_AI_API_KEY")
+
 func main() {
-	systemPromptB, err := ioutil.ReadFile("system_prompt")
-	if err != nil {
-		panic(err.Error())
-	}
-	systemPrompt = string(systemPromptB)
+	initSystemPrompts()
 
 	http.HandleFunc("/reqnewprogramm", generateprogramm_endpoint)
+	http.HandleFunc("/reqeverydaymsg", generateeverydaymsg_endpoint)
+	http.HandleFunc("/reqeverydaymsgchill", generateeverydaymsgchill_endpoint)
 	http.ListenAndServe(":60003", nil)
 }
 
 var prompt1template string = "Рост: %s см,  Вес: %s кг, Пол: %s, Возраст: %s, 100м: %s сек, 1000м: %s, %s: %s, направление: %s, срок: %s"
+var prompt2template string = "Рост: %s см,  Вес: %s кг, Пол: %s, Возраст: %s, 100м: %s сек, 1000м: %s, %s: %s\n%s"
+
+func generateeverydaymsgchill_endpoint(w http.ResponseWriter, r *http.Request) {
+	key := r.URL.Query().Get("key")
+	if masterapikey == "" || key != masterapikey {
+		return
+	}
+
+	body, err := ioutil.ReadAll(r.Body)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+	if string(body) == "" {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	var struc userRequestEverydaymsgstruct
+	err = json.Unmarshal(body, &struc)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	var exercise string
+	if struc.Sex == "M" {
+		exercise = "Подтягивания"
+	} else {
+		exercise = "СКУ"
+	}
+
+	var result1000m string
+	if len(strings.Split(struc.Result1000m, ":")) != 2 {
+		w.Write([]byte("ERR"))
+		return
+	}
+	result1000m = fmt.Sprintf("%s мин %s сек", strings.Split(struc.Result1000m, ":")[0], strings.Split(struc.Result1000m, ":")[1])
+
+	var sex string
+	if struc.Sex == "M" {
+		sex = "Мужской"
+	} else {
+		sex = "Женский"
+	}
+
+	prompt := fmt.Sprintf(prompt2template, struc.Height, struc.Weight, sex, struc.Age, struc.Result100m, result1000m, exercise, struc.Exercise, struc.Programm)
+	fmt.Println(prompt)
+
+	resp, err := GenerateEverydayMsgChill(prompt)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	w.Write([]byte(resp))
+}
+
+func generateeverydaymsg_endpoint(w http.ResponseWriter, r *http.Request) {
+	key := r.URL.Query().Get("key")
+	if masterapikey == "" || key != masterapikey {
+		return
+	}
+
+	body, err := ioutil.ReadAll(r.Body)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+	if string(body) == "" {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	var struc userRequestEverydaymsgstruct
+	err = json.Unmarshal(body, &struc)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	var exercise string
+	if struc.Sex == "M" {
+		exercise = "Подтягивания"
+	} else {
+		exercise = "СКУ"
+	}
+
+	var result1000m string
+	if len(strings.Split(struc.Result1000m, ":")) != 2 {
+		w.Write([]byte("ERR"))
+		return
+	}
+	result1000m = fmt.Sprintf("%s мин %s сек", strings.Split(struc.Result1000m, ":")[0], strings.Split(struc.Result1000m, ":")[1])
+
+	var sex string
+	if struc.Sex == "M" {
+		sex = "Мужской"
+	} else {
+		sex = "Женский"
+	}
+
+	prompt := fmt.Sprintf(prompt2template, struc.Height, struc.Weight, sex, struc.Age, struc.Result100m, result1000m, exercise, struc.Exercise, struc.Programm)
+	fmt.Println(prompt)
+
+	resp, err := GenerateEverydayMsg(prompt)
+	if err != nil {
+		w.Write([]byte("ERR"))
+		return
+	}
+
+	w.Write([]byte(resp))
+}
 
 func generateprogramm_endpoint(w http.ResponseWriter, r *http.Request) {
+	key := r.URL.Query().Get("key")
+	if masterapikey == "" || key != masterapikey {
+		return
+	}
+
 	body, err := ioutil.ReadAll(r.Body)
 	if err != nil {
 		w.Write([]byte("ERR"))
@@ -120,12 +209,19 @@ func generateprogramm_endpoint(w http.ResponseWriter, r *http.Request) {
 	fmt.Println(prompt)
 
 again:
-	resp, err := GenerateTextChatgpt(prompt)
+	resp, err := GenerateTable(prompt)
 	if err != nil {
 		w.Write([]byte("ERR"))
 	}
 
-	valid := validateresp(string(resp), 2)
+	var timeperiodint int
+	if struc.Time == "3 недели" {
+		timeperiodint = 1
+	} else {
+		timeperiodint = 2
+	}
+
+	valid := validateresp(string(resp), timeperiodint)
 	if !valid {
 		fmt.Println("non valid AI response")
 		goto again
