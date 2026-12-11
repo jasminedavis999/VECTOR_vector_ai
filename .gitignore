@@ -1,0 +1,29 @@
+# Local secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+/VECTOR/tgtokens.txt
+/vector_ai/openai_billing
+
+# User data, UIDs, and local databases
+/VECTOR/db/
+/VECTOR/programms/
+*.db
+*.sqlite
+*.sqlite3
+*.csv
+*.log
+/VECTOR/testlog.txt
+/vector_ai/system_prompt
+/vector_ai/test1
+.~lock.*
+
+# Native build outputs
+/VECTOR/vector
+/vector_ai/vectorai
+*.exe
+*.test
+coverage.out
