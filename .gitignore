@@ -17,7 +17,6 @@
 *.csv
 *.log
 /VECTOR/testlog.txt
-/vector_ai/system_prompt
 /vector_ai/test1
 .~lock.*
 
